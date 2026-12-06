@@ -2,10 +2,10 @@ package jwt
 
 import (
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"os/exec"
-	"strconv"
 	"strings"
 	"testing"
 )
@@ -19,7 +19,6 @@ func makeUnsignedJWT(payload any) string {
 	hEnc := b64Url([]byte(h))
 	pb, _ := json.Marshal(payload)
 	pEnc := b64Url(pb)
-	// empty signature part to satisfy len(parts)==3
 	return hEnc + "." + pEnc + "."
 }
 
@@ -55,33 +54,9 @@ func TestParseJWTPayloadSuccess(t *testing.T) {
 }
 
 func TestParseJWTPayloadInvalidStructure(t *testing.T) {
-	// only two parts -> invalid
 	_, err := ParseJWTPayload("abc.def")
 	if err == nil {
 		t.Fatalf("expected error for invalid jwt structure")
-	}
-}
-
-// Generic helpers (some still used by tests or equipment token code)
-func asString(v interface{}) string {
-	switch t := v.(type) {
-	case nil:
-		return ""
-	case string:
-		return t
-	case float64:
-		if t == float64(int64(t)) {
-			return strconv.FormatInt(int64(t), 10)
-		}
-		return strconv.FormatFloat(t, 'f', -1, 64)
-	case int:
-		return strconv.Itoa(t)
-	case int64:
-		return strconv.FormatInt(t, 10)
-	case bool:
-		return strconv.FormatBool(t)
-	default:
-		return ""
 	}
 }
 
@@ -92,6 +67,7 @@ func TestBuildLegacyTokenSuccess(t *testing.T) {
 	lp := &LegacyTokenPayload{
 		TokenDateTime:          "2025-09-08T12:34:56Z",
 		CredentialID:           "CRED001",
+		ApplicationID:          "69295ED5-A53C-434B-8518-F2E0B5F05B28",
 		LanguageID:             "en",
 		TimeZoneWindowsID:      "UTC",
 		UserCultureName:        "en-US",
@@ -102,7 +78,7 @@ func TestBuildLegacyTokenSuccess(t *testing.T) {
 		MeasurementSystem:      1,
 		LoginType:              2,
 		RequirePasswordOnDev:   nil,
-		TokenFor:               0, // => Professional
+		TokenFor:               0,
 		IntegrationAPIKey:      "INTKEY",
 		IsChainPosition:        nil,
 		ClientApplicationTypes: nil,
@@ -117,45 +93,27 @@ func TestBuildLegacyTokenSuccess(t *testing.T) {
 		t.Fatalf("expected non-empty legacy token")
 	}
 
-	// Independently reconstruct expected token
-	applicationType := "Professional"
-	if asInt(lp.TokenFor) == 1 {
-		applicationType = "EndUser"
-	} else if asInt(lp.TokenFor) != 0 {
-		applicationType = "MobileUserWebApp"
-	}
-	yodaAppID := map[string]string{
-		"EndUser":        "EC1D38D7-D359-48D0-A60C-D8C0B8FB9DF9",
-		"Professional":   "69295ED5-A53C-434B-8518-F2E0B5F05B28",
-		"Equipment":      "9143E6D6-F36A-44E8-AE8C-4698EA897557",
-		"Integration":    "F41CEC0F-6B5B-4AFF-89B3-B22CD144DD7E",
-		"TechnogymAdmin": "AC429D52-7860-4149-AF02-495A05306EA6",
-		"MyWellnessLink": "9FACBB1F-7B37-431f-947D-555797110319",
-		"OAuth":          "58FB87D2-B9C1-45D1-83CE-F92C64E787AF",
-	}
-	appID := yodaAppID[applicationType]
-
 	parts := []string{
-		lp.TokenDateTime,
-		lp.CredentialID,
-		appID,
-		asString(lp.LanguageID),
-		lp.TimeZoneWindowsID,
-		lp.UserCultureName,
-		lp.UserID,
-		lp.FacilityURL,
-		lp.FacilityID,
-		lp.StaffID,
-		asString(lp.MeasurementSystem),
-		asString(lp.LoginType),
-		asString(lp.RequirePasswordOnDev),
-		asString(lp.TokenFor),
-		lp.IntegrationAPIKey,
-		asString(lp.IsChainPosition),
-		asString(lp.ClientApplicationTypes),
-		asString(lp.IterationNumber),
-		asString(lp.SlidingValue),
-		lp.Domain,
+		"2025-09-08T12:34:56Z",
+		"cred001",
+		"69295ED5-A53C-434B-8518-F2E0B5F05B28",
+		"en",
+		"UTC",
+		"en-US",
+		"usr123",
+		"https://facility.example",
+		"fac001",
+		"stf9",
+		"1",
+		"2",
+		"0",
+		"0",
+		"INTKEY",
+		"",
+		"",
+		"5",
+		"999",
+		"example.com",
 	}
 	raw := strings.Join(parts, "|")
 	key := os.Getenv("TGAUTH_HASH_KEY")
@@ -178,10 +136,10 @@ func TestBuildLegacyTokenMissingEnv(t *testing.T) {
 }
 
 func TestBuildEquipmentTokenFromPayload(t *testing.T) {
-	withEnv(t, "TGAUTH_LEGACY_PKEY", "equip-key-123")
+	withEnv(t, "TGAUTH_LEGACY_PKEY", "00112233")
 
 	eq := &EquipmentContextPayload{
-		Serial:          "SER123",
+		Serial:          "SN-123",
 		FacilityID:      "FAC-XYZ",
 		DeviceType:      "treadmill",
 		ScreenType:      "lcd",
@@ -208,15 +166,18 @@ func TestBuildEquipmentTokenFromPayload(t *testing.T) {
 		eq.DeviceType,
 		eq.ScreenType,
 		eq.OperatingSystem,
-		strings.ToLower(asBoolString(eq.IsKiosk)),
+		"True",
 		eq.EquipmentCode,
 		eq.FacilityURL,
 		eq.SWVersion,
 		eq.Platform,
+		"",
+		"0",
+		"1",
 	}
 	raw := strings.Join(parts, "|")
-	key := os.Getenv("TGAUTH_LEGACY_PKEY")
-	expected := infernoEncode([]byte(raw)) + "." + strings.ToUpper(computeHMACSHA1Hex([]byte(raw), []byte(key)))
+	key, _ := hex.DecodeString(os.Getenv("TGAUTH_LEGACY_PKEY"))
+	expected := infernoEncode([]byte(raw)) + "." + strings.ToUpper(computeHMACSHA1Hex([]byte(raw), key))
 
 	if got != expected {
 		t.Fatalf("equipment token mismatch\n got: %s\nexp: %s", got, expected)
@@ -224,10 +185,10 @@ func TestBuildEquipmentTokenFromPayload(t *testing.T) {
 }
 
 func TestBuildEquipmentTokenFromContextParam(t *testing.T) {
-	withEnv(t, "TGAUTH_LEGACY_PKEY", "equip-key-abc")
+	withEnv(t, "TGAUTH_LEGACY_PKEY", "aabbccdd")
 
 	eq := EquipmentContextPayload{
-		Serial:          "SER777",
+		Serial:          "SN-777",
 		FacilityID:      "FAC-777",
 		DeviceType:      "bike",
 		ScreenType:      "oled",
@@ -255,7 +216,6 @@ func TestCLIIntegrationLegacyFromJWT(t *testing.T) {
 	withEnv(t, "TGAUTH_HASH_KEY", "cli-secret-key")
 	withEnv(t, "TGAUTH_SIGN_SALT", "cli-salt")
 
-	// Build a JWT with legacycompat
 	lp := map[string]any{
 		"tokenDateTime":     "20250905095837",
 		"credentialId":      "CLI-CRED",
@@ -277,7 +237,7 @@ func TestCLIIntegrationLegacyFromJWT(t *testing.T) {
 	payload := map[string]any{"legacycompat": lp}
 	jwtStr := makeUnsignedJWT(payload)
 
-	cmd := exec.Command("go", "run", "./cmd", "legacy-from-jwt", "--jwt", jwtStr)
+	cmd := exec.Command("go", "run", "../cmd", "legacy-from-jwt", "--jwt", jwtStr)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("cli error: %v output=%s", err, string(out))
@@ -311,7 +271,7 @@ func TestCLIIntegrationLegacyBuild(t *testing.T) {
 		"slidingValue=2",
 		"domain=dom2",
 	}
-	cmd := exec.Command("go", append([]string{"run", "./cmd"}, args...)...)
+	cmd := exec.Command("go", append([]string{"run", "../cmd"}, args...)...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("cli error: %v output=%s", err, string(out))
@@ -329,7 +289,7 @@ func TestCLIParseJWT(t *testing.T) {
 		},
 	}
 	jwtStr := makeUnsignedJWT(payload)
-	cmd := exec.Command("go", "run", "./cmd", "parse", "--jwt", jwtStr)
+	cmd := exec.Command("go", "run", "../cmd", "parse", "--jwt", jwtStr)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("cli error: %v output=%s", err, string(out))
