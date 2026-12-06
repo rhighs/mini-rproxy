@@ -1,0 +1,25 @@
+{
+  "release-type": "go",
+  "bump-minor-pre-major": true,
+  "bump-patch-for-minor-pre-major": true,
+  "pull-request-title-pattern": "chore: release ${version}",
+  "last-release-sha": "82842104bdce9fc5833c51eb5e577bed63c31502",
+  "packages": {
+    ".": {
+      "package-name": "mini-rproxy",
+      "changelog-path": "CHANGELOG.md",
+      "changelog-sections": [
+        {"type": "feat", "section": "Features", "hidden": false},
+        {"type": "fix", "section": "Bug Fixes", "hidden": false},
+        {"type": "perf", "section": "Performance Improvements", "hidden": false},
+        {"type": "refactor", "section": "Code Refactoring", "hidden": false},
+        {"type": "docs", "section": "Documentation", "hidden": false},
+        {"type": "test", "section": "Tests", "hidden": false},
+        {"type": "build", "section": "Build System", "hidden": false},
+        {"type": "ci", "section": "Continuous Integration", "hidden": false},
+        {"type": "chore", "section": "Miscellaneous Chores", "hidden": false},
+        {"type": "style", "section": "Styles", "hidden": false}
+      ]
+    }
+  }
+}

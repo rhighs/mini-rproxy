@@ -4,7 +4,7 @@ OUT_DIR        ?= out
 
 GO_BUILD_FLAGS ?= -trimpath -ldflags="-s -w"
 
-.PHONY: build run clean fmt
+.PHONY: build run clean fmt check
 .PHONY: docker-build docker-run docker-stop docker-run-echo docker-stop-echo
 
 all: build
@@ -16,6 +16,12 @@ run: build
 
 fmt:
 	go fmt ./...
+
+check:
+	test -z "$$(gofmt -l .)"
+	go vet ./...
+	go test ./...
+	$(MAKE) build
 
 clean:
 	rm -rf $(OUT_DIR)
