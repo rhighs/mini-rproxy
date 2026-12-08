@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.11.0](https://github.com/rhighs/mini-rproxy/compare/mini-rproxy-v1.10.0...mini-rproxy-v1.11.0) (2026-12-08)
+
+
+### Features
+
+* **rproxy:** add /configz endpoint to expose routes as JSON ([82b3f9d](https://github.com/rhighs/mini-rproxy/commit/82b3f9d26d09c162a2f68d4710734e4ad1fc728b))
+
+
+### Miscellaneous Chores
+
+* groom repository ([#1](https://github.com/rhighs/mini-rproxy/issues/1)) ([854862c](https://github.com/rhighs/mini-rproxy/commit/854862cbe1e703097ebcb2f26a67899cd5127306))
+
 ## [1.10.0](https://github.com/tgym-digital/mini-rproxy/compare/v1.9.0...v1.10.0) (2025-10-13)
 
 
