@@ -10,8 +10,6 @@ import (
 )
 
 func TestQueryParameterPreservation(t *testing.T) {
-	// Test that demonstrates the current Director function behavior
-	// This simulates what happens in the Director function
 
 	tests := []struct {
 		name          string
@@ -49,19 +47,16 @@ func TestQueryParameterPreservation(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// Parse original request URL
 			originalURL, err := url.Parse(tt.originalURL)
 			if err != nil {
 				t.Fatalf("Failed to parse original URL: %v", err)
 			}
 
-			// Parse upstream URL
 			upstreamURL, err := url.Parse(tt.upstreamURL)
 			if err != nil {
 				t.Fatalf("Failed to parse upstream URL: %v", err)
 			}
 
-			// Create a request URL and simulate current Director behavior
 			req := &http.Request{URL: &url.URL{
 				Scheme:   originalURL.Scheme,
 				Host:     originalURL.Host,
@@ -69,7 +64,6 @@ func TestQueryParameterPreservation(t *testing.T) {
 				RawQuery: originalURL.RawQuery,
 			}}
 
-			// Current implementation (without query parameter preservation)
 			req.URL.Scheme = upstreamURL.Scheme
 			req.URL.Host = upstreamURL.Host
 
@@ -78,8 +72,6 @@ func TestQueryParameterPreservation(t *testing.T) {
 			} else {
 				req.URL.Path = upstreamURL.Path
 			}
-			// NOTE: req.URL.RawQuery is preserved automatically in this test,
-			// but in the actual code it gets lost when we don't explicitly preserve it
 
 			currentURL := req.URL.String()
 			t.Logf("Current behavior would produce: %s", currentURL)
@@ -87,7 +79,6 @@ func TestQueryParameterPreservation(t *testing.T) {
 			t.Logf("Original query: %s", originalURL.RawQuery)
 			t.Logf("Processed query: %s", req.URL.RawQuery)
 
-			// This test demonstrates that we need to preserve query parameters
 			if originalURL.RawQuery != req.URL.RawQuery {
 				t.Errorf("Query parameters were not preserved. Original: %q, Result: %q",
 					originalURL.RawQuery, req.URL.RawQuery)
@@ -96,9 +87,7 @@ func TestQueryParameterPreservation(t *testing.T) {
 	}
 }
 
-// TestReverseProxyQueryParameterForwarding tests the actual reverse proxy implementation
 func TestReverseProxyQueryParameterForwarding(t *testing.T) {
-	// Create a test upstream server that echoes back request details
 	upstreamServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		response := map[string]interface{}{
 			"path":  r.URL.Path,
@@ -110,7 +99,6 @@ func TestReverseProxyQueryParameterForwarding(t *testing.T) {
 	}))
 	defer upstreamServer.Close()
 
-	// Create routes for the reverse proxy
 	routes := []Route{
 		{
 			Prefix:   "/workout",
@@ -122,7 +110,6 @@ func TestReverseProxyQueryParameterForwarding(t *testing.T) {
 		},
 	}
 
-	// Create the reverse proxy
 	proxy := NewRProxy(routes, false, "text", nil)
 	proxyServer := httptest.NewServer(proxy.Start(":0").Handler)
 	defer proxyServer.Close()
@@ -167,7 +154,6 @@ func TestReverseProxyQueryParameterForwarding(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// Make request to proxy
 			resp, err := http.Get(proxyServer.URL + tt.requestPath)
 			if err != nil {
 				t.Fatalf("Failed to make request: %v", err)
@@ -178,20 +164,16 @@ func TestReverseProxyQueryParameterForwarding(t *testing.T) {
 				t.Fatalf("Expected status 200, got %d", resp.StatusCode)
 			}
 
-			// Parse response
 			var result map[string]interface{}
 			if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
 				t.Fatalf("Failed to decode response: %v", err)
 			}
 
-			// Verify query parameters were forwarded correctly
 			if result["query"] != tt.expectedQuery {
 				t.Errorf("Query parameter mismatch.\nExpected: %q\nGot: %q", tt.expectedQuery, result["query"])
 			}
 
-			// Note: Path construction has a known double slash issue (separate from query parameter forwarding)
-			// The test focuses on query parameter preservation, not path construction
-			expectedPathWithDoubleSlash := "/" + tt.expectedPath // Known issue: double slash
+			expectedPathWithDoubleSlash := "/" + tt.expectedPath
 			if result["path"] != expectedPathWithDoubleSlash {
 				t.Logf("Known path construction issue: got %q, expected would be %q without double slash bug", result["path"], tt.expectedPath)
 			}

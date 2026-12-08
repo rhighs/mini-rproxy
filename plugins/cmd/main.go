@@ -81,7 +81,6 @@ func main() {
 		globalUsage()
 		os.Exit(1)
 	}
-	// Parse its flags
 	if err := cmd.FlagSet.Parse(os.Args[2:]); err != nil {
 		fmt.Fprintf(os.Stderr, "Argument parsing error for %s: %v\n", name, err)
 		os.Exit(2)
@@ -93,7 +92,6 @@ func main() {
 }
 
 func initCommands() {
-	// parse
 	parse := &Command{
 		Name:        "parse",
 		Description: "Parse a JWT payload and print indented JSON",
@@ -111,11 +109,10 @@ func initCommands() {
 		},
 	}
 	parse.FlagSet = flag.NewFlagSet(parse.Name, flag.ContinueOnError)
-	parse.FlagSet.SetOutput(new(flagDiscard)) // silence default usage noise
+	parse.FlagSet.SetOutput(new(flagDiscard))
 	parseJWTFlag = parse.FlagSet.String("jwt", "", "JWT token to parse")
 	register(parse)
 
-	// legacy-from-jwt
 	lfj := &Command{
 		Name:        "legacy-from-jwt",
 		Description: "Build a legacy token from a JWT (requires env: TGAUTH_HASH_KEY, TGAUTH_SIGN_SALT)",
@@ -140,7 +137,6 @@ func initCommands() {
 	legacyFromJWTFlag = lfj.FlagSet.String("jwt", "", "JWT token input")
 	register(lfj)
 
-	// legacy-build
 	lb := &Command{
 		Name:        "legacy-build",
 		Description: "Build a legacy token from key=value legacycompat fields",
@@ -170,7 +166,6 @@ func initCommands() {
 	lb.FlagSet.SetOutput(new(flagDiscard))
 	register(lb)
 
-	// equipment-from-jwt
 	efj := &Command{
 		Name:        "equipment-from-jwt",
 		Description: "Build an equipment token from JWT (or external equipment context) (env: TGAUTH_LEGACY_PKEY)",
@@ -199,7 +194,6 @@ func initCommands() {
 	equipmentFromJWTExtCtxFlag = efj.FlagSet.String("equipment-context", "", "External base64url encoded equipment context JSON")
 	register(efj)
 
-	// equipment-build
 	eb := &Command{
 		Name:        "equipment-build",
 		Description: "Build an equipment token from key=value equipmentContext fields",
@@ -229,7 +223,6 @@ func initCommands() {
 	eb.FlagSet.SetOutput(new(flagDiscard))
 	register(eb)
 
-	// decode-b64url
 	db := &Command{
 		Name:        "decode-b64url",
 		Description: "Decode base64url (no padding) string to stdout",
@@ -306,12 +299,11 @@ func globalUsage() {
 	fmt.Println("Examples:")
 	fmt.Println("  legacy-build tokenDateTime=2025-09-08T00:00:00Z credentialId=ABC userId=U1 tokenFor=0 domain=example.com")
 	fmt.Println("  legacy-from-jwt --jwt <jwt>")
-	fmt.Println("  equipment-build serial=SER1 facilityId=FAC1 deviceType=bike screenType=oled operatingSystem=linux isKiosk=true equipmentCode=EQ1 facilityUrl=https://f swVersion=1 platform=x mainAppVersion=2 domainId=0 lob=0")
+	fmt.Println("  equipment-build serial=SN-1 facilityId=FAC1 deviceType=bike screenType=oled operatingSystem=linux isKiosk=true equipmentCode=EQ1 facilityUrl=https://f swVersion=1 platform=x mainAppVersion=2 domainId=0 lob=0")
 	fmt.Println()
 	fmt.Println("Use 'help <command>' for detailed help.")
 }
 
-// -------- Flag variables (kept global for clarity) ----------
 var (
 	parseJWTFlag               *string
 	legacyFromJWTFlag          *string
@@ -319,8 +311,6 @@ var (
 	equipmentFromJWTExtCtxFlag *string
 	decodeB64DataFlag          *string
 )
-
-// -------- Helpers ----------
 
 type flagDiscard struct{}
 

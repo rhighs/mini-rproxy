@@ -3,7 +3,6 @@ FROM --platform=$BUILDPLATFORM golang:1.24.4 AS build
 ARG TARGET_ARCH
 ARG BUILDPLATFORM
 
-# cache go mod stuff
 RUN --mount=type=cache,target=/go/pkg/mod \
     true
 
@@ -25,7 +24,6 @@ RUN if [ -n "$TARGET_ARCH" ]; then \
     GOOS=linux GOARCH=$GOARCH CGO_ENABLED=1 make -C . && \
     GOOS=linux GOARCH=$GOARCH CGO_ENABLED=1 make -C plugins
 
-# production target (distroless amd64)
 FROM --platform=$BUILDPLATFORM gcr.io/distroless/base AS distroless
 ENV LISTEN_ADDR=:8080
 WORKDIR /app
@@ -36,7 +34,6 @@ USER nonroot:nonroot
 EXPOSE 8080
 ENTRYPOINT ["/mini-rproxy","-config","/app/config.yml","-plugindir","/app/plugins"]
 
-# development target (use the same binary built earlier)
 FROM --platform=$BUILDPLATFORM alpine:latest as dev
 RUN apk add --no-cache bash ca-certificates curl gcompat
 ENV LISTEN_ADDR=:8080

@@ -50,17 +50,17 @@ type EquipmentContextPayload struct {
 	Platform        string `json:"p"`
 }
 
+const (
+	defaultMainAppVersion = ""
+	defaultDomainID       = "0"
+	defaultLobHome        = "1"
+)
+
 type JWTPayload struct {
 	LegacyCompat     *LegacyTokenPayload      `json:"legacycompat"`
 	EquipmentContext *EquipmentContextPayload `json:"equipmentContext"`
 }
 
-// BuildLegacyToken replicates the legacy (C#) token construction semantics:
-// - GUIDs formatted with "N" (32 lowercase hex, no hyphens)
-// - Booleans mapped to "1"/"0" (RequirePasswordOnDevice) or "1"/"" (IsChain)
-// - Enum / numeric fields rendered using invariant culture (decimal digits)
-// - Domain forced to lowercase
-// - Order of 20 fields strictly preserved
 func BuildLegacyToken(payload *JWTPayload) string {
 	if payload == nil || payload.LegacyCompat == nil {
 		return ""
@@ -86,11 +86,11 @@ func BuildLegacyToken(payload *JWTPayload) string {
 		guidN(l.StaffID),
 		intLikeString(l.MeasurementSystem),
 		intLikeString(l.LoginType),
-		bool10String(l.RequirePasswordOnDev), // "1" or "0"
-		intLikeString(l.TokenFor),            // numeric short
+		bool10String(l.RequirePasswordOnDev),
+		intLikeString(l.TokenFor),
 		l.IntegrationAPIKey,
-		bool1EmptyString(l.IsChainPosition),     // "1" or ""
-		intLikeString(l.ClientApplicationTypes), // numeric short
+		bool1EmptyString(l.IsChainPosition),
+		intLikeString(l.ClientApplicationTypes),
 		intLikeString(l.IterationNumber),
 		intLikeString(l.SlidingValue),
 		strings.ToLower(l.Domain),
@@ -115,18 +115,16 @@ func intLikeString(v interface{}) string {
 	case uint, uint8, uint16, uint32, uint64:
 		return fmt.Sprintf("%d", t)
 	case float32, float64:
-		// Legacy code used short/int; treat floats with whole values as int
 		f := asInt(v)
 		return strconv.FormatInt(f, 10)
 	case string:
-		// Accept already numeric string
 		if t == "" {
 			return ""
 		}
 		if _, err := strconv.ParseInt(t, 10, 64); err == nil {
 			return t
 		}
-		return t // fallback (languageId might have been symbolic historically)
+		return t
 	case bool:
 		if t {
 			return "1"
@@ -274,25 +272,9 @@ func buildEquipmentToken(eq *EquipmentContextPayload) (string, error) {
 		eq.FacilityURL,
 		eq.SWVersion,
 		eq.Platform,
-
-		// NOTE(rob): ||0|1 are for defaults for:
-		//
-		//  MainAppVersion = tokenElements.Length >= 11
-		//                    ? tokenElements[10]
-		//                    : null,
-		//  DomainId = tokenElements.Length >= 12
-		//                    ? Convert.ToByte(tokenElements[11])
-		//                    : (byte)0,
-		//  Lob = tokenElements.Length >= 13
-		//                    ? tokenElements[12].ToEnum<LobTypes>()
-		//                    : LobTypes.Home
-		//
-		// this stuff can be found here:
-		// https://github.com/tgym-digital/technogym.mwcloud.packages/blob/afe1a230584db286e761c7cad952572b0688ff51/src/Security/Technogym.MwCloud.Security.Token/Implementations/EquipmentTokenService.cs#L29
-		//
-		"",
-		"0",
-		"1",
+		defaultMainAppVersion,
+		defaultDomainID,
+		defaultLobHome,
 	}
 
 	raw := strings.Join(parts, "|")
@@ -354,7 +336,6 @@ func urlTokenEncode(input []byte) string {
 		return ""
 	}
 	s := base64.StdEncoding.EncodeToString(input)
-	// remove padding and record padding length in last char
 	pad := 0
 	for i := len(s) - 1; i >= 0 && s[i] == '='; i-- {
 		pad++
@@ -362,7 +343,6 @@ func urlTokenEncode(input []byte) string {
 	trimmed := s[:len(s)-pad]
 	trimmed = strings.ReplaceAll(trimmed, "+", "-")
 	trimmed = strings.ReplaceAll(trimmed, "/", "_")
-	// append a single digit char equal to original padding count
 	return trimmed + strconv.Itoa(pad)
 }
 

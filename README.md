@@ -83,6 +83,7 @@ Routing rule: longest matching `prefix` wins. That prefix is trimmed before forw
 make build   # bin/mini-rproxy
 make docker  # build container
 make fmt     # go fmt
+make check   # gofmt, vet, test, build
 ```
 
 ---
